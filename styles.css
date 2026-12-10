@@ -878,3 +878,89 @@ body.be-admin-active .wa-float{display:none;}
 .promo-all:hover{background:#F5EBD3;}
 @media(max-width:620px){.promo-grid{grid-template-columns:repeat(2,1fr);}.promo-card{padding:22px 14px 16px;}}
 @media(prefers-reduced-motion:reduce){.promo-card,.promo-bg{transition:none;}}
+
+/* =========================================================
+   EFECTOS VIVOS v10 — inspirados en Magic UI, Aceternity y Uiverse,
+   reescritos en CSS puro (solo transform/opacity → 0 lag)
+   ========================================================= */
+
+/* 1. Fondo aurora: manchas de luz vino y dorado que flotan lento */
+.be-aurora{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;}
+.be-aurora i{position:absolute;width:60vmax;height:60vmax;border-radius:50%;filter:blur(70px);opacity:.28;will-change:transform;}
+.be-aurora i:nth-child(1){background:radial-gradient(circle,#E8CF8A 0%,transparent 65%);top:-25vmax;left:-15vmax;animation:beFloat1 26s ease-in-out infinite alternate;}
+.be-aurora i:nth-child(2){background:radial-gradient(circle,#C98A9A 0%,transparent 65%);top:30vh;right:-25vmax;opacity:.18;animation:beFloat2 32s ease-in-out infinite alternate;}
+.be-aurora i:nth-child(3){background:radial-gradient(circle,#F5EBD3 0%,transparent 65%);bottom:-30vmax;left:20vw;animation:beFloat1 38s ease-in-out infinite alternate-reverse;}
+@keyframes beFloat1{to{transform:translate3d(12vw,10vh,0) scale(1.12);}}
+@keyframes beFloat2{to{transform:translate3d(-14vw,-8vh,0) scale(.9);}}
+html body{background:transparent!important;}
+html{background:#FBF7F0;}
+
+/* 2. Cinta infinita (marquee) bajo el encabezado */
+.be-marquee{position:relative;overflow:hidden;background:linear-gradient(90deg,#2B1218,#4A1C28 50%,#2B1218);color:#F5EBD3;border-bottom:1px solid rgba(232,207,138,.35);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);}
+.be-mq-track{display:flex;width:max-content;animation:beMarquee 38s linear infinite;will-change:transform;}
+.be-marquee:hover .be-mq-track{animation-play-state:paused;}
+.be-mq-track span{font:500 12.5px 'Jost',sans-serif;letter-spacing:1.2px;text-transform:uppercase;padding:9px 22px;white-space:nowrap;}
+.be-mq-track span::first-letter{color:#E8CF8A;}
+@keyframes beMarquee{to{transform:translateX(-50%);}}
+
+/* 3. Tarjetas: luz que sigue al cursor + inclinación 3D (JS solo en PC) */
+.card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;
+  background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(232,207,138,.28),transparent 60%);}
+.card.be-tilt{transition:transform .12s ease-out,box-shadow .25s,border-color .25s;box-shadow:0 22px 40px -18px rgba(122,31,51,.45);border-color:#E3CF9C;}
+.card.be-tilt::after{opacity:1;}
+.card img{transition:transform .5s cubic-bezier(.2,.8,.2,1);}
+.card:hover .card-img-wrap img{transform:scale(1.06);}
+
+/* 4. Botón "Agregar" con brillo que cruza (shiny button) */
+.add-btn{position:relative;overflow:hidden;isolation:isolate;}
+.add-btn::before{content:"";position:absolute;top:0;left:-60%;width:45%;height:100%;z-index:-1;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);transition:left .6s ease;}
+.add-btn:hover::before{left:130%;}
+.add-btn:active{transform:scale(.97);}
+
+/* 5. Borde de luz que gira alrededor de "Recomendados para ti" (border beam) */
+@property --be-ang{syntax:'<angle>';inherits:false;initial-value:0deg;}
+.row-reco{position:relative;}
+.row-reco::after{content:"";position:absolute;inset:-1px;border-radius:21px;padding:1.5px;pointer-events:none;
+  background:conic-gradient(from var(--be-ang),transparent 0 70%,#E8CF8A 82%,#A8842F 90%,transparent 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
+  animation:beBeam 6s linear infinite;}
+@keyframes beBeam{to{--be-ang:360deg;}}
+.row-deal{position:relative;overflow:hidden;}
+.row-deal::after{content:"";position:absolute;inset:-1px;border-radius:21px;padding:1.5px;pointer-events:none;
+  background:conic-gradient(from var(--be-ang),transparent 0 65%,#E8CF8A 80%,#fff 86%,transparent 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
+  animation:beBeam 5s linear infinite reverse;}
+
+/* 6. Títulos que se encienden con brillo dorado al aparecer */
+.row-head h2,.brands h2{background:linear-gradient(90deg,var(--ink) 0%,var(--ink) 40%,#C9A24B 50%,var(--ink) 60%,var(--ink) 100%);background-size:250% 100%;background-position:100% 0;
+  -webkit-background-clip:text;background-clip:text;color:transparent;}
+.row-deal .row-head h2{background-image:linear-gradient(90deg,#F5EBD3 0%,#F5EBD3 40%,#fff 50%,#F5EBD3 60%,#F5EBD3 100%);}
+.row-head h2::before{-webkit-text-fill-color:#C9A24B;}
+.be-lit{animation:beTitle 1.6s ease forwards;}
+@keyframes beTitle{to{background-position:0 0;}}
+
+/* 7. Destellos en las insignias de descuento */
+.price-off{position:relative;overflow:hidden;}
+.price-off::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.7) 50%,transparent 70%);transform:translateX(-120%);}
+.card:hover .price-off::after,.row-reco .price-off::after{animation:beOff 4.5s ease-in-out infinite;}
+@keyframes beOff{0%,70%{transform:translateX(-120%);}100%{transform:translateX(120%);}}
+
+/* 8. Marcas: anillo que gira al pasar el mouse */
+.brand-ini{position:relative;transition:transform .4s cubic-bezier(.2,.9,.3,1.3);}
+.brand-chip:hover .brand-ini{transform:rotate(-8deg) scale(1.08);}
+.brand-ini::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1.5px dashed #C9A24B;opacity:0;transition:opacity .3s;animation:beSpin 8s linear infinite;}
+.brand-chip:hover .brand-ini::after{opacity:1;}
+@keyframes beSpin{to{transform:rotate(360deg);}}
+
+/* Móvil: menos capas para que vuele */
+@media(max-width:700px){
+  .be-aurora i{filter:blur(50px);opacity:.22;}
+  .be-mq-track{animation-duration:30s;}
+  .be-mq-track span{font-size:11px;padding:8px 16px;}
+}
+@media(prefers-reduced-motion:reduce){
+  .be-aurora i,.be-mq-track,.row-reco::after,.row-deal::after,.price-off::after,.brand-ini::after{animation:none!important;}
+  .be-lit{animation:none;background-position:0 0;}
+}
