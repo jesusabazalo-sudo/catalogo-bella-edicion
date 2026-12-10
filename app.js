@@ -20,6 +20,7 @@ fetch("products.json")
     buildCategoryNav();
     renderGrid();
     renderCart();
+    setTimeout(showPromo, 900);
   });
 
 const pctOff = p => (p.precio_antes > p.precio ? Math.round((1 - p.precio / p.precio_antes) * 100) : 0);
@@ -119,8 +120,9 @@ function renderHome() {
   let html = rowHTML("Recomendados para ti", reco.slice(0, 16), "", "row-reco");
   // Compra por marca
   const brands = {};
-  avail.forEach(p => { if (p.marca && !/^(por confirmar|otros?)$/i.test(p.marca)) brands[p.marca] = (brands[p.marca] || 0) + 1; });
-  const bl = Object.entries(brands).sort((x, y) => y[1] - x[1]);
+  const MAIN_BRANDS = ["Natura", "Ésika", "L'Bel", "Cyzone", "Avon"];
+  avail.forEach(p => { if (MAIN_BRANDS.includes(p.marca)) brands[p.marca] = (brands[p.marca] || 0) + 1; });
+  const bl = MAIN_BRANDS.filter(b => brands[b]).map(b => [b, brands[b]]);
   if (bl.length > 1) html += `<section class="brands"><h2>Compra por marca</h2><div class="brand-list">${
     bl.map(([b, n]) => `<button class="brand-chip" data-brand="${b}"><span class="brand-ini">${b.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]/g, "").slice(0, 2)}</span><span class="brand-nm">${b}</span><small>${n} productos</small></button>`).join("")
   }</div></section>`;
@@ -261,6 +263,7 @@ function pedirAgotado(id) {
 
 // ===================== CART =====================
 function addToCart(id) {
+  gusto(id, 3);
   cart[id] = (cart[id] || 0) + 1;
   saveCart();
   renderCart();
@@ -376,6 +379,7 @@ const modalOverlay = document.getElementById("modalOverlay");
 function openModal(id) {
   const p = PRODUCTS.find(x => String(x.id) === String(id));
   if (!p) return;
+  gusto(id, 1);
   modal.innerHTML = `
     <div class="modal-inner">
       <div class="modal-img"><img src="${p.imagen}" alt="${p.nombre}"></div>
@@ -412,3 +416,97 @@ function closeModal() {
   modalOverlay.classList.remove("show");
 }
 modalOverlay.addEventListener("click", closeModal);
+
+// ===================== ANUNCIO DE OFERTAS (semanal + personalizado) =====================
+// Gustos del visitante: se guardan solo en su navegador (categorías y marcas que mira o agrega).
+function getGustos() { try { return JSON.parse(localStorage.getItem("be_gustos") || '{"c":{},"m":{}}'); } catch (e) { return { c: {}, m: {} }; } }
+function gusto(id, w) {
+  const p = PRODUCTS.find(x => String(x.id) === String(id));
+  if (!p) return;
+  const g = getGustos();
+  g.c[p.categoria_web] = (g.c[p.categoria_web] || 0) + w;
+  g.m[p.marca] = (g.m[p.marca] || 0) + w;
+  localStorage.setItem("be_gustos", JSON.stringify(g));
+}
+document.addEventListener("click", e => {
+  const pill = e.target.closest(".cat-pill, .row-more");
+  if (pill && pill.dataset.cat && !/^(Todos|Agotados)$/.test(pill.dataset.cat)) {
+    const g = getGustos(); g.c[pill.dataset.cat] = (g.c[pill.dataset.cat] || 0) + 1;
+    localStorage.setItem("be_gustos", JSON.stringify(g));
+  }
+  const chip = e.target.closest(".brand-chip");
+  if (chip) { const g = getGustos(); g.m[chip.dataset.brand] = (g.m[chip.dataset.brand] || 0) + 1; localStorage.setItem("be_gustos", JSON.stringify(g)); }
+}, true);
+
+// Semana actual (cambia cada lunes, hora de Lima) y un número fijo por visitante
+function semanaActual() { return Math.floor((Date.now() - 5 * 3600e3 - 4 * 864e5) / 6048e5); }
+function visitante() {
+  let v = localStorage.getItem("be_vid");
+  if (!v) { v = String(Math.floor(Math.random() * 1e9)); localStorage.setItem("be_vid", v); }
+  return +v;
+}
+function azar(seed) { let t = (seed + 0x6D2B79F5) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+
+function elegirOfertas() {
+  const avail = PRODUCTS.filter(p => p.disponible !== false && p.imagen);
+  let pool = avail.filter(p => pctOff(p) >= 15);
+  if (pool.length < 4) pool = avail;
+  const g = getGustos(), sem = semanaActual(), vid = visitante();
+  const maxC = Math.max(1, ...Object.values(g.c)), maxM = Math.max(1, ...Object.values(g.m));
+  const score = p => pctOff(p) * 0.6
+    + ((g.c[p.categoria_web] || 0) / maxC) * 30
+    + ((g.m[p.marca] || 0) / maxM) * 18
+    + azar(sem * 7919 + vid * 31 + p.id * 104729) * 45;
+  const ranked = pool.map(p => [p, score(p)]).sort((x, y) => y[1] - x[1]).map(x => x[0]);
+  // evitar 4 de la misma categoría
+  const out = [], perCat = {};
+  for (const p of ranked) { if ((perCat[p.categoria_web] || 0) < 2) { out.push(p); perCat[p.categoria_web] = (perCat[p.categoria_web] || 0) + 1; } if (out.length === 4) break; }
+  return { items: out, personal: Object.keys(g.c).length > 0 };
+}
+
+function showPromo() {
+  if (sessionStorage.getItem("be_promo") || document.body.classList.contains("pencil-mode")) return;
+  const { items, personal } = elegirOfertas();
+  if (!items.length) return;
+  sessionStorage.setItem("be_promo", "1");
+  const hoy = new Date(Date.now() - 5 * 3600e3);
+  const faltan = (7 - hoy.getUTCDay()) % 7; // días hasta el domingo
+  const vence = faltan === 0 ? "Solo hoy" : faltan === 1 ? "Hasta mañana domingo" : "Válidas hasta el domingo";
+  const wrap = document.createElement("div");
+  wrap.className = "promo-pop";
+  wrap.innerHTML = `
+    <div class="promo-bg" data-close></div>
+    <div class="promo-card" role="dialog" aria-label="Ofertas de la semana">
+      <button class="promo-x" data-close aria-label="Cerrar">✕</button>
+      <div class="promo-top">
+        <span class="promo-kicker">${personal ? "✦ Elegidas para ti" : "✦ Cyber Bella Edición"}</span>
+        <h2>Ofertas de la semana</h2>
+        <p>${vence} · cada lunes cambian</p>
+      </div>
+      <div class="promo-grid">${items.map(p => `
+        <div class="promo-item">
+          <div class="promo-img" data-open="${p.id}"><img src="${p.imagen}" alt="${p.nombre}"><span class="promo-off">-${pctOff(p)}%</span></div>
+          <span class="promo-name">${p.nombre}</span>
+          <div class="promo-price"><s>${CONFIG.currency}${p.precio_antes}</s> <b>${CONFIG.currency}${p.precio}</b></div>
+          <button class="promo-add" data-add="${p.id}">Lo quiero</button>
+        </div>`).join("")}</div>
+      <button class="promo-all" data-all>Ver todas las ofertas →</button>
+    </div>`;
+  document.body.appendChild(wrap);
+  requestAnimationFrame(() => wrap.classList.add("in"));
+  const close = () => { wrap.classList.remove("in"); setTimeout(() => wrap.remove(), 300); document.removeEventListener("keydown", esc); };
+  const esc = e => { if (e.key === "Escape") close(); };
+  document.addEventListener("keydown", esc);
+  wrap.addEventListener("click", e => {
+    if (e.target.closest("[data-close]")) return close();
+    const add = e.target.closest("[data-add]");
+    if (add) { close(); addToCart(add.dataset.add); return; }
+    const op = e.target.closest("[data-open]");
+    if (op) { close(); openModal(op.dataset.open); return; }
+    if (e.target.closest("[data-all]")) {
+      close();
+      const d = document.querySelector(".row-deal");
+      if (d) d.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  });
+}
