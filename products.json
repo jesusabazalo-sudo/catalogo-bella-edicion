@@ -2721,7 +2721,7 @@
     "descripcion": "Hidratación intensa con aceite de castaña amazónica.",
     "notas": "",
     "imagen": "images/item135.jpg",
-    "disponible": true,
+    "disponible": false,
     "destacado": false,
     "oferta": false,
     "nuevo": true
