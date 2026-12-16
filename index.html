@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <meta name="theme-color" content="#2B1218">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=10">
+<link rel="stylesheet" href="styles.css?v=11">
 <style>
 
 </style>
@@ -53,7 +53,7 @@
 </header>
 
 <div class="be-marquee" aria-hidden="true"><div class="be-mq-track"><span>✦ Marcas 100% originales</span><span>✦ Natura</span><span>✦ Ésika</span><span>✦ L'Bel</span><span>✦ Cyzone</span><span>✦ Avon</span><span>✦ Ofertas que cambian cada lunes</span><span>✦ Pide fácil por WhatsApp</span><span>✦ Hasta -60% de descuento</span><span>✦ Marcas 100% originales</span><span>✦ Natura</span><span>✦ Ésika</span><span>✦ L'Bel</span><span>✦ Cyzone</span><span>✦ Avon</span><span>✦ Ofertas que cambian cada lunes</span><span>✦ Pide fácil por WhatsApp</span><span>✦ Hasta -60% de descuento</span></div></div>
-<div class="be-aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="be-aurora" aria-hidden="true"></div>
 
 <main>
   <div class="results-bar">
@@ -128,7 +128,7 @@
 
 </div><!-- /main-content -->
 
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
 
 <!-- Paleta de badges según día de la semana -->
@@ -737,10 +737,21 @@ select.ain option{background:#2A1020;color:#fff;}
     const file=this.files[0]; if(!file)return;
     const reader=new FileReader();
     reader.onload=e=>{
-      const url=e.target.result;
-      document.getElementById('aip').src=url;
-      document.getElementById('aio').style.display='block';
-      imgStore[curId]={url,dataUrl:url,name:`item${curId}.jpg`};
+      const id=curId, raw=e.target.result, pic=new Image();
+      const use=url=>{
+        document.getElementById('aip').src=url;
+        document.getElementById('aio').style.display='block';
+        imgStore[id]={url,dataUrl:url,name:`item${id}.jpg`};
+      };
+      /* Achica la foto a 640px para que la web no se ponga lenta */
+      pic.onload=()=>{
+        const k=Math.min(1,640/Math.max(pic.width,pic.height));
+        const cv=document.createElement('canvas'); cv.width=Math.round(pic.width*k); cv.height=Math.round(pic.height*k);
+        const cx=cv.getContext('2d'); cx.fillStyle='#fff'; cx.fillRect(0,0,cv.width,cv.height); cx.drawImage(pic,0,0,cv.width,cv.height);
+        use(cv.toDataURL('image/jpeg',0.8));
+      };
+      pic.onerror=()=>use(raw);
+      pic.src=raw;
     };
     reader.readAsDataURL(file);
   });

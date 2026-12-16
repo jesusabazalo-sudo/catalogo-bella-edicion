@@ -512,32 +512,6 @@ function showPromo() {
 }
 
 // ===================== EFECTOS VIVOS (sin lag) =====================
-// Inclinación 3D + luz que sigue al cursor en las tarjetas (solo PC con mouse).
-(function () {
-  if (!matchMedia("(hover:hover) and (pointer:fine)").matches) return;
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  let card = null, raf = 0, ev = null;
-  const reset = c => { c.style.transform = ""; c.classList.remove("be-tilt"); };
-  document.addEventListener("pointermove", e => {
-    const c = e.target.closest && e.target.closest(".card");
-    if (card && card !== c) { reset(card); card = null; }
-    if (!c || document.body.classList.contains("be-admin-active")) return;
-    card = c; ev = e;
-    if (raf) return;
-    raf = requestAnimationFrame(() => {
-      raf = 0;
-      if (!card || !ev) return;
-      const r = card.getBoundingClientRect();
-      const x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height;
-      card.classList.add("be-tilt");
-      card.style.setProperty("--mx", (x * 100).toFixed(1) + "%");
-      card.style.setProperty("--my", (y * 100).toFixed(1) + "%");
-      card.style.transform = `perspective(800px) translateY(-5px) rotateX(${((0.5 - y) * 7).toFixed(2)}deg) rotateY(${((x - 0.5) * 9).toFixed(2)}deg)`;
-    });
-  }, { passive: true });
-  document.addEventListener("pointerleave", () => { if (card) reset(card); card = null; });
-})();
-
 // Destellos dorados en los títulos de sección cuando aparecen.
 (function () {
   const io = new IntersectionObserver(es => es.forEach(e => {
